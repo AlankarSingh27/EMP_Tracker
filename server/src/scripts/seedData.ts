@@ -311,7 +311,7 @@ export async function seedAll(options: { wipe: boolean; days?: number }): Promis
   const summaryTargets: Array<{ employeeId: string; date: string }> = [];
 
   /** Demo screenshots are uploaded to Cloudinary like real captures, so seeding them needs storage. */
-  const seedScreenshots = cloudStorageEnabled() && process.env.SEED_SCREENSHOTS !== 'false';
+  let seedScreenshots = cloudStorageEnabled() && process.env.SEED_SCREENSHOTS !== 'false';
   if (!seedScreenshots) {
     logger.warn(
       cloudStorageEnabled() ? 'SEED_SCREENSHOTS=false: skipping demo screenshots' : 'Cloudinary not configured: skipping demo screenshots',
@@ -449,21 +449,26 @@ export async function seedAll(options: { wipe: boolean; days?: number }): Promis
           state: shot.state,
           employee: user.name,
         });
-        await storeScreenshot({
-          employeeId: String(user._id),
-          deviceId: deviceByUser.get(String(user._id)) ? String(deviceByUser.get(String(user._id))?._id) : null,
-          sessionDate: sessionDate(shot.at, timezone),
-          capturedAt: shot.at,
-          state: shot.state,
-          appName: shot.appName,
-          windowTitle: shot.windowTitle,
-          imageBase64: Buffer.from(svg, 'utf8').toString('base64'),
-          mimeType: 'image/svg+xml',
-          width: 1280,
-          height: 720,
-          source: 'seed',
-        });
-        screenshotCount += 1;
+        try {
+          await storeScreenshot({
+            employeeId: String(user._id),
+            deviceId: deviceByUser.get(String(user._id)) ? String(deviceByUser.get(String(user._id))?._id) : null,
+            sessionDate: sessionDate(shot.at, timezone),
+            capturedAt: shot.at,
+            state: shot.state,
+            appName: shot.appName,
+            windowTitle: shot.windowTitle,
+            imageBase64: Buffer.from(svg, 'utf8').toString('base64'),
+            mimeType: 'image/svg+xml',
+            width: 1280,
+            height: 720,
+            source: 'seed',
+          });
+          screenshotCount += 1;
+        } catch (err) {
+          seedScreenshots = false;
+          logger.warn({ err, screenshotCount }, 'cloud storage rejected demo screenshots: continuing without images');
+        }
       }
 
       summaryTargets.push({ employeeId: String(user._id), date });
