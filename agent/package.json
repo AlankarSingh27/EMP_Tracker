@@ -1,0 +1,63 @@
+{
+  "name": "flowmetrics-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sugmya Metrics desktop agent — tracks activity, app usage and screenshots on an employee laptop",
+  "author": "Sugmya Metrics",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc && node scripts/build-assets.mjs",
+    "typecheck": "tsc --noEmit",
+    "start": "npm run build && electron .",
+    "start:built": "electron .",
+    "pack": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "com.sugmyametrics.agent",
+    "productName": "Sugmya Metrics Agent",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sugmya Metrics Agent",
+      "uninstallDisplayName": "Sugmya Metrics Agent"
+    },
+    "portable": {
+      "artifactName": "SugmyaMetricsAgent-portable-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2"
+  }
+}

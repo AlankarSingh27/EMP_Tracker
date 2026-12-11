@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sugmya Metrics Agent</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <header class="head">
+        <div class="mark">SM</div>
+        <div>
+          <h1>Sugmya Metrics</h1>
+          <p>Employee activity agent</p>
+        </div>
+      </header>
+
+      <section id="login" class="panel">
+        <label>
+          Server URL
+          <input id="apiUrl" type="url" value="http://localhost:4000" />
+        </label>
+        <label>
+          Work email
+          <input id="email" type="email" autocomplete="username" />
+        </label>
+        <label>
+          Password
+          <input id="password" type="password" autocomplete="current-password" />
+        </label>
+        <button id="signIn" class="primary">Sign in and start tracking</button>
+        <p id="loginError" class="error"></p>
+        <p class="hint">Activity is reported to your organisation's Sugmya Metrics server only.</p>
+      </section>
+
+      <section id="status" class="panel" hidden>
+        <div class="who">
+          <div class="name" id="userName"></div>
+          <div class="sub" id="userEmail"></div>
+        </div>
+
+        <div class="state">
+          <span class="dot" id="stateDot"></span>
+          <span id="stateText"></span>
+        </div>
+
+        <dl>
+          <div>
+            <dt>Current app</dt>
+            <dd id="appName">—</dd>
+          </div>
+          <div>
+            <dt>Window</dt>
+            <dd id="windowTitle">—</dd>
+          </div>
+          <div>
+            <dt>Events sent</dt>
+            <dd id="eventsSent">0</dd>
+          </div>
+          <div>
+            <dt>Screenshots</dt>
+            <dd id="shotsSent">0</dd>
+          </div>
+          <div>
+            <dt>Idle threshold</dt>
+            <dd id="idleThreshold">—</dd>
+          </div>
+          <div>
+            <dt>Screenshot interval</dt>
+            <dd id="shotInterval">—</dd>
+          </div>
+        </dl>
+
+        <div class="actions">
+          <button id="togglePause"></button>
+          <button id="toggleBreak"></button>
+          <button id="openDashboard">Dashboard</button>
+          <button id="signOut" class="danger">Sign out</button>
+        </div>
+        <p id="statusError" class="error"></p>
+      </section>
+    </main>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>

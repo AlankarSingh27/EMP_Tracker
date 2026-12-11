@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+uploads/
+*.log
+.DS_Store
+release/
+out*/
+agent/build/
+*.asar
+.tmp/
