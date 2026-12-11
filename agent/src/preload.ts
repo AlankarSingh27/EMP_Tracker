@@ -8,6 +8,8 @@ const api = {
   togglePause: () => ipcRenderer.invoke('agent:toggle-pause'),
   toggleBreak: () => ipcRenderer.invoke('agent:toggle-break'),
   openDashboard: () => ipcRenderer.invoke('agent:open-dashboard'),
+  hide: () => ipcRenderer.invoke('agent:hide'),
+  quit: () => ipcRenderer.invoke('agent:quit'),
   onStatusChanged: (handler: (snapshot: unknown) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, snapshot: unknown) => handler(snapshot);
     ipcRenderer.on('agent:status-changed', listener);

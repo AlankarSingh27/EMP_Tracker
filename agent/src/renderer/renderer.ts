@@ -37,6 +37,8 @@ interface AgentBridge {
   togglePause: () => Promise<Snapshot>;
   toggleBreak: () => Promise<Snapshot>;
   openDashboard: () => Promise<void>;
+  hide: () => Promise<Snapshot>;
+  quit: () => Promise<void>;
   onStatusChanged: (handler: (snapshot: Snapshot) => void) => () => void;
 }
 
@@ -115,6 +117,8 @@ el('togglePause').addEventListener('click', async () => render(await window.agen
 el('toggleBreak').addEventListener('click', async () => render(await window.agent.toggleBreak()));
 el('signOut').addEventListener('click', async () => render(await window.agent.logout()));
 el('openDashboard').addEventListener('click', () => void window.agent.openDashboard());
+el('hideAgent').addEventListener('click', () => void window.agent.hide());
+el('quitAgent').addEventListener('click', () => void window.agent.quit());
 
 window.agent.onStatusChanged(render);
 void window.agent.getStatus().then(render);

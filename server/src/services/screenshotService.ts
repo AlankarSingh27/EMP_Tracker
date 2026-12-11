@@ -30,51 +30,25 @@ export interface ScreenshotInput {
   source: 'agent' | 'simulator' | 'seed';
 }
 
+/** Screenshots live only in Cloudinary. Without credentials the upload is rejected instead of written to disk. */
 export async function storeScreenshot(input: ScreenshotInput): Promise<IScreenshot> {
+  if (!cloudStorageEnabled()) {
+    throw ApiError.storageUnavailable('Set CLOUDINARY_URL (or the CLOUDINARY_* keys) before screenshots can be stored');
+  }
+
   const mimeType = EXTENSIONS[input.mimeType] ? input.mimeType : 'image/jpeg';
-  const extension = EXTENSIONS[mimeType];
   const payload = input.imageBase64.includes(',')
     ? input.imageBase64.slice(input.imageBase64.indexOf(',') + 1)
     : input.imageBase64;
   const buffer = Buffer.from(payload, 'base64');
   if (buffer.length === 0) throw ApiError.badRequest('Screenshot payload is empty');
 
-  const relativeDir = path.join(input.sessionDate, input.employeeId);
   const baseName = `${input.capturedAt.getTime()}-${crypto.randomBytes(4).toString('hex')}`;
-
-  if (cloudStorageEnabled()) {
-    const uploaded = await uploadImage(buffer, {
-      folder: `${env.CLOUDINARY_FOLDER}/${input.sessionDate}/${input.employeeId}`,
-      fileName: baseName,
-      mimeType,
-    });
-
-    const doc = await ScreenshotModel.create({
-      employeeId: input.employeeId,
-      deviceId: input.deviceId,
-      sessionDate: input.sessionDate,
-      capturedAt: input.capturedAt,
-      state: input.state,
-      appName: input.appName,
-      windowTitle: input.windowTitle,
-      storage: 'cloudinary',
-      filePath: '',
-      publicId: uploaded.publicId,
-      cloudUrl: uploaded.url,
-      mimeType,
-      sizeBytes: uploaded.bytes || buffer.length,
-      width: uploaded.width || (input.width ?? 0),
-      height: uploaded.height || (input.height ?? 0),
-      source: input.source,
-    });
-
-    return doc.toObject();
-  }
-
-  const fileName = `${baseName}.${extension}`;
-  const absoluteDir = path.join(env.SCREENSHOT_DIR, relativeDir);
-  await fs.mkdir(absoluteDir, { recursive: true });
-  await fs.writeFile(path.join(absoluteDir, fileName), buffer);
+  const uploaded = await uploadImage(buffer, {
+    folder: `${env.CLOUDINARY_FOLDER}/${input.sessionDate}/${input.employeeId}`,
+    fileName: baseName,
+    mimeType,
+  });
 
   const doc = await ScreenshotModel.create({
     employeeId: input.employeeId,
@@ -84,20 +58,21 @@ export async function storeScreenshot(input: ScreenshotInput): Promise<IScreensh
     state: input.state,
     appName: input.appName,
     windowTitle: input.windowTitle,
-    storage: 'local',
-    filePath: path.join(relativeDir, fileName).split(path.sep).join('/'),
-    publicId: '',
-    cloudUrl: '',
+    storage: 'cloudinary',
+    filePath: '',
+    publicId: uploaded.publicId,
+    cloudUrl: uploaded.url,
     mimeType,
-    sizeBytes: buffer.length,
-    width: input.width ?? 0,
-    height: input.height ?? 0,
+    sizeBytes: uploaded.bytes || buffer.length,
+    width: uploaded.width || (input.width ?? 0),
+    height: uploaded.height || (input.height ?? 0),
     source: input.source,
   });
 
   return doc.toObject();
 }
 
+/** Still needed for the screenshot rows that predate cloud-only storage. */
 export function absoluteScreenshotPath(filePath: string): string {
   const resolved = path.resolve(env.SCREENSHOT_DIR, filePath);
   if (!resolved.startsWith(env.SCREENSHOT_DIR)) throw ApiError.forbidden('Invalid screenshot path');

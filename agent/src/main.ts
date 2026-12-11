@@ -2,11 +2,15 @@ import { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, shell } from 'ele
 import os from 'node:os';
 import path from 'node:path';
 import { ApiClient } from './api';
-import { AgentConfig, initConfig, saveConfig } from './config';
+import { AgentConfig, initConfig, readEndpoints, saveConfig } from './config';
 import { Tracker, TrackerStatus } from './tracker';
 
-const DASHBOARD_URL = process.env.DASHBOARD_URL ?? 'http://localhost:5173';
+const ENDPOINTS = readEndpoints();
+const DASHBOARD_URL = process.env.DASHBOARD_URL ?? ENDPOINTS.dashboardUrl;
 const AGENT_VERSION = '0.1.0';
+/** `--show` is what an employee uses to bring the hidden agent back on screen. */
+const START_VISIBLE = process.argv.some((arg) => arg === '--show' || arg === '--configure');
+const START_QUIT = process.argv.includes('--quit');
 
 let config: AgentConfig;
 let tracker: Tracker;
@@ -80,8 +84,18 @@ function refreshTray(): void {
 
 function showWindow(): void {
   if (!window) return;
+  window.setSkipTaskbar(false);
+  ensureTray();
   window.show();
   window.focus();
+}
+
+/** Tracking keeps running; nothing of the agent is left on screen or in the tray. */
+function hideWindow(): void {
+  window?.hide();
+  window?.setSkipTaskbar(true);
+  tray?.destroy();
+  tray = null;
 }
 
 function togglePause(): void {
@@ -108,6 +122,12 @@ async function registerDevice(): Promise<void> {
   saveConfig(config);
 }
 
+function enableAutoStart(): void {
+  // Dev runs must not register themselves; only the installed binary starts with Windows.
+  if (!app.isPackaged) return;
+  app.setLoginItemSettings({ openAtLogin: true, args: [] });
+}
+
 async function signOut(): Promise<void> {
   tracker.stop();
   config.accessToken = '';
@@ -118,6 +138,8 @@ async function signOut(): Promise<void> {
   saveConfig(config);
   api.configure(config.apiUrl, '', '');
   broadcast();
+  // Signing out is an interactive act, so bring the window back for the new credentials.
+  showWindow();
 }
 
 async function signIn(payload: { apiUrl: string; email: string; password: string }) {
@@ -139,7 +161,10 @@ async function signIn(payload: { apiUrl: string; email: string; password: string
   api.configure(apiUrl, session.accessToken, session.refreshToken);
   await registerDevice();
   tracker.start();
+  enableAutoStart();
   broadcast();
+  // Sign-in happens once; after that the agent is expected to disappear into the background.
+  setTimeout(() => hideWindow(), 900);
   return snapshot();
 }
 
@@ -161,7 +186,7 @@ function createWindow(): void {
   window.on('close', (event) => {
     if (quitting) return;
     event.preventDefault();
-    window?.hide();
+    hideWindow();
   });
 
   void window.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -172,6 +197,11 @@ function createTray(): void {
   tray = new Tray(icon);
   refreshTray();
   tray.on('click', () => showWindow());
+}
+
+function ensureTray(): void {
+  if (!tray) createTray();
+  else refreshTray();
 }
 
 function registerIpc(): void {
@@ -201,14 +231,37 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('agent:open-dashboard', () => shell.openExternal(DASHBOARD_URL));
+
+  ipcMain.handle('agent:hide', () => {
+    hideWindow();
+    return snapshot();
+  });
+
+  ipcMain.handle('agent:quit', () => {
+    quitting = true;
+    app.quit();
+  });
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => showWindow());
+  app.on('second-instance', (_event, argv) => {
+    if (argv.includes('--quit')) {
+      quitting = true;
+      app.quit();
+      return;
+    }
+    showWindow();
+  });
 
   app.whenReady().then(async () => {
+    app.setAppUserModelId('com.sugmyametrics.agent');
+    if (START_QUIT) {
+      app.quit();
+      return;
+    }
+
     config = initConfig(app.getPath('userData'));
     api.configure(config.apiUrl, config.accessToken, config.refreshToken);
     api.onTokenRefresh((accessToken, refreshToken) => {
@@ -220,17 +273,21 @@ if (!app.requestSingleInstanceLock()) {
     tracker = new Tracker(api, config, () => broadcast());
 
     createWindow();
-    createTray();
     registerIpc();
 
     if (api.isAuthenticated && config.user) {
+      // Already paired: boot straight into silent background tracking.
+      enableAutoStart();
+      hideWindow();
       try {
         await registerDevice();
-        tracker.start();
       } catch {
-        // the window stays available so the employee can sign in again
+        // offline at logon — the tracker keeps retrying on its own cadence
       }
+      tracker.start();
+      if (START_VISIBLE) showWindow();
     } else {
+      // First run after install: sign in once, then the agent hides itself.
       showWindow();
     }
     broadcast();

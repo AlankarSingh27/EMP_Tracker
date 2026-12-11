@@ -36,11 +36,31 @@ export const DEFAULT_SETTINGS: ServerSettings = {
   agentEnabled: true,
 };
 
+export interface BuildEndpoints {
+  apiUrl: string;
+  dashboardUrl: string;
+}
+
+const FALLBACK_ENDPOINTS: BuildEndpoints = {
+  apiUrl: 'http://localhost:4000',
+  dashboardUrl: 'http://localhost:5173',
+};
+
+/** Written by scripts/build-assets.mjs, so a packaged agent already knows where the server lives. */
+export function readEndpoints(): BuildEndpoints {
+  try {
+    const raw = fs.readFileSync(path.join(__dirname, 'build-config.json'), 'utf8');
+    return { ...FALLBACK_ENDPOINTS, ...(JSON.parse(raw) as Partial<BuildEndpoints>) };
+  } catch {
+    return FALLBACK_ENDPOINTS;
+  }
+}
+
 let configPath = '';
 
 function defaults(): AgentConfig {
   return {
-    apiUrl: 'http://localhost:4000',
+    apiUrl: readEndpoints().apiUrl,
     accessToken: '',
     refreshToken: '',
     deviceKey: crypto.randomBytes(16).toString('hex'),

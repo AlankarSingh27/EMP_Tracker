@@ -80,3 +80,11 @@ await writeFile(path.join(dist, 'icon.png'), buildIcon(64));
 // electron-builder converts this 256px PNG into the .ico used by the installer and shortcuts.
 await mkdir(path.join(root, 'build'), { recursive: true });
 await writeFile(path.join(root, 'build', 'icon.png'), buildIcon(256));
+
+// Server endpoints baked into the build so employees never type them.
+const endpoints = {
+  apiUrl: (process.env.AGENT_API_URL ?? 'http://localhost:4000').replace(/\/+$/, ''),
+  dashboardUrl: (process.env.AGENT_DASHBOARD_URL ?? 'http://localhost:5173').replace(/\/+$/, ''),
+};
+await writeFile(path.join(dist, 'build-config.json'), `${JSON.stringify(endpoints, null, 2)}\n`);
+console.log(`agent endpoints baked for: ${endpoints.apiUrl}`);

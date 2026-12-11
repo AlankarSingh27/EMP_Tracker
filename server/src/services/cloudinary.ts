@@ -5,7 +5,7 @@ import { logger } from '../lib/logger';
 
 let configured = false;
 
-/** Screenshots go to Cloudinary whenever credentials are present; otherwise they stay on local disk. */
+/** Screenshots are stored in Cloudinary only; local disk is no longer an upload target. */
 export function cloudStorageEnabled(): boolean {
   if (env.CLOUDINARY_URL) return true;
   return Boolean(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET);

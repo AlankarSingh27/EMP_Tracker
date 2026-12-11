@@ -41,4 +41,8 @@ export class ApiError extends Error {
   static internal(message = 'Unexpected server error') {
     return new ApiError(500, ERROR_CODES.INTERNAL, message);
   }
+
+  static storageUnavailable(message = 'Cloud screenshot storage is not configured') {
+    return new ApiError(503, ERROR_CODES.STORAGE_UNAVAILABLE, message);
+  }
 }

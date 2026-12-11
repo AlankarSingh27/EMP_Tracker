@@ -31,6 +31,10 @@
         </label>
         <button id="signIn" class="primary">Sign in and start tracking</button>
         <p id="loginError" class="error"></p>
+        <p class="hint">
+          Sign in once. The agent then hides itself, keeps tracking in the background and starts
+          automatically every time Windows boots.
+        </p>
         <p class="hint">Activity is reported to your organisation's Sugmya Metrics server only.</p>
       </section>
 
@@ -76,8 +80,14 @@
           <button id="togglePause"></button>
           <button id="toggleBreak"></button>
           <button id="openDashboard">Dashboard</button>
+          <button id="hideAgent">Run in background</button>
           <button id="signOut" class="danger">Sign out</button>
+          <button id="quitAgent" class="danger">Quit agent</button>
         </div>
+        <p class="hint">
+          While signed in the agent starts with Windows and stays hidden. Use “Quit agent” only to
+          stop it until the next boot.
+        </p>
         <p id="statusError" class="error"></p>
       </section>
     </main>

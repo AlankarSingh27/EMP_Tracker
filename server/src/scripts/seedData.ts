@@ -13,6 +13,7 @@ import { TeamHistoryModel } from '../models/TeamHistory';
 import { TeamModel } from '../models/Team';
 import { UserModel } from '../models/User';
 import { classifyActivity, domainFromUrl, getCompany, getSettings } from '../services/classifyService';
+import { cloudStorageEnabled } from '../services/cloudinary';
 import { recomputeDailySummary } from '../services/summaryService';
 import { storeScreenshot, removeScreenshotAsset } from '../services/screenshotService';
 import { atLocalTime, sessionDate } from '../lib/time';
@@ -309,6 +310,14 @@ export async function seedAll(options: { wipe: boolean; days?: number }): Promis
   let screenshotCount = 0;
   const summaryTargets: Array<{ employeeId: string; date: string }> = [];
 
+  /** Demo screenshots are uploaded to Cloudinary like real captures, so seeding them needs storage. */
+  const seedScreenshots = cloudStorageEnabled() && process.env.SEED_SCREENSHOTS !== 'false';
+  if (!seedScreenshots) {
+    logger.warn(
+      cloudStorageEnabled() ? 'SEED_SCREENSHOTS=false: skipping demo screenshots' : 'Cloudinary not configured: skipping demo screenshots',
+    );
+  }
+
   for (let dayOffset = days - 1; dayOffset >= 0; dayOffset -= 1) {
     const date = dayjs().tz(timezone).subtract(dayOffset, 'day').format('YYYY-MM-DD');
     const isWeekend = [0, 6].includes(dayjs.tz(date, timezone).day());
@@ -432,6 +441,7 @@ export async function seedAll(options: { wipe: boolean; days?: number }): Promis
 
       const maxShots = dayOffset < 3 ? 5 : 2;
       for (const shot of shotTimes.slice(0, maxShots)) {
+        if (!seedScreenshots) break;
         const svg = mockScreenshotSvg({
           appName: shot.appName,
           windowTitle: shot.windowTitle,

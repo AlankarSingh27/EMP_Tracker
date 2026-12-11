@@ -2,10 +2,12 @@ node_modules/
 dist/
 .env
 uploads/
+.env.bak*
 *.log
 .DS_Store
 release/
 out*/
-agent/build/
+agent/build/*
+!agent/build/installer.nsh
 *.asar
 .tmp/

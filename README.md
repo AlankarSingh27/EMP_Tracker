@@ -16,7 +16,7 @@ Screenshots are stored in **Cloudinary** and **auto-deleted after 3 days** (see 
 
 - Node.js 20 or newer (developed on 24.x)
 - Windows 10/11 for the agent's foreground-window probe (macOS and Linux probes exist but are less tested)
-- Optional: a MongoDB Atlas URI and a Cloudinary account. Without them the API boots an in-process MongoDB and writes screenshots to local disk.
+- Required: a Cloudinary account for screenshot storage. Without it the API boots an in-process MongoDB, tracks activity normally, and rejects screenshot uploads with `503`.
 
 ---
 
@@ -93,21 +93,22 @@ Seeded when the database is empty (`AUTO_SEED=true`).
 
 ## Screenshot storage & retention
 
-All screenshots go to Cloudinary when credentials are present; local disk is only a fallback for credential-free development.
+Screenshots are stored **only in Cloudinary** — the API never writes an uploaded image to its own disk.
 
 `server/.env`:
 
 ```env
-CLOUDINARY_URL=            # or the three keys below
+CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>   # or the three keys below
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
 CLOUDINARY_FOLDER=flowmetrics/screenshots
 ```
 
-- Uploads land in `<CLOUDINARY_FOLDER>/<sessionDate>/<employeeId>`.
-- Without credentials the API writes JPEGs to `SCREENSHOT_DIR` (`uploads/screenshots`) and serves them through `/api/v1/screenshots/:id/file`; with credentials it redirects to the Cloudinary URL.
-- An hourly job (`7 * * * *`, enabled by `RUN_JOBS=true`) deletes every screenshot older than `retentionDays` — **default 3** — removing the Cloudinary asset (invalidated) or the local file, then the database row.
+- Uploads land in `<CLOUDINARY_FOLDER>/<sessionDate>/<employeeId>` and the database keeps only the metadata plus the Cloudinary URL.
+- Without credentials `POST /api/v1/screenshots/upload` answers `503 STORAGE_UNAVAILABLE`; the agent keeps tracking and shows the error in its status panel.
+- Older rows that were stored on local disk before this change are still readable through `/api/v1/screenshots/:id/file`, and the retention job deletes those files too. `SCREENSHOT_DIR` (`uploads/screenshots`) exists only for cleaning those up.
+- An hourly job (`7 * * * *`, enabled by `RUN_JOBS=true`) deletes every screenshot older than `retentionDays` — **default 3** — removing the Cloudinary asset (invalidated) or the legacy local file, then the database row.
 - Raw activity events use a separate `eventRetentionDays` setting (default 120). Change it in **Settings → Retention** (admin) if events should also expire at 3 days.
 - There is no database backup automation; `MONGO_URI` should point at a cluster with its own backup policy (Atlas provides this).
 
